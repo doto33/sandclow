@@ -1,0 +1,39 @@
+name: Build PhysicsSandbox2D Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Package executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item build/Release/PhysicsSandbox2D.exe package/PhysicsSandbox2D.exe
+          Copy-Item README.md package/README.txt
+          Compress-Archive -Path package/* -DestinationPath PhysicsSandbox2D_Windows.zip -Force
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhysicsSandbox2D_Windows
+          path: PhysicsSandbox2D_Windows.zip
+          if-no-files-found: error
+          retention-days: 14
